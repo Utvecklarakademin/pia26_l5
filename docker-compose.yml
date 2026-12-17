@@ -1,0 +1,41 @@
+services:
+    db:
+      image: postgres:17
+      container_name: demo_1_db
+      env_file:
+        - .env
+      ports:
+        - "5432:5432"
+      volumes:
+        - db_data:/var/lib/postgresql/data
+      restart: unless-stopped
+      healthcheck:
+        test: ["CMD", "pg_isready", "-U", "postgres"]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+    
+    backend:
+      # Build the image from the ./api directory
+      build: .
+      container_name: fastapi_app
+      ports:
+        # Map container port 8000 to host port 8000
+        - "8000:8000"
+      env_file:
+        # Load environment variables from .env file
+        - .env
+      # Restart container automatically unless manually stopped
+      restart: unless-stopped
+      # Health check to monitor container status
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://localhost:8000/status"]
+        interval: 30s
+        timeout: 10s
+        retries: 3
+        start_period: 40s
+      depends_on:
+        db:
+          condition: service_healthy
+volumes:
+  db_data: {}
